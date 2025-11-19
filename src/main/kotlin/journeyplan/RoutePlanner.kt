@@ -30,9 +30,8 @@ class SubwayMap(val segments: List<Segment>) {
           routes.add(Route(listOf(seg) + sub.segments))
         }
       }
-
-       //Return all routes
-      return routes.sortedBy { it.totalDuration() }
+      // Return all routes
+    return routes.sortedBy { it.totalDuration() }
     }
 
     // Start recursion with empty visited set
@@ -55,7 +54,6 @@ class Route(val segments: List<Segment>) {
 
     return "$header\n$segmentLines"
   }
-
 
   fun totalDuration(): Int {
     if (segments.isEmpty()) return 0
@@ -80,10 +78,4 @@ class Route(val segments: List<Segment>) {
     return changes
   }
 
-
-
-  }
-
-
-
-
+}
