@@ -31,7 +31,7 @@ class SubwayMap(val segments: List<Segment>) {
         }
       }
       // Return all routes
-    return routes.sortedBy { it.totalDuration() }
+      return routes.sortedBy { it.totalDuration() }
     }
 
     // Start recursion with empty visited set
@@ -77,5 +77,4 @@ class Route(val segments: List<Segment>) {
 
     return changes
   }
-
 }
