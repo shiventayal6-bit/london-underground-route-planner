@@ -47,12 +47,25 @@ class Route(val segments: List<Segment>) {
     val destination = segments.last().station2
 
     val header = "$origin to $destination - ${totalDuration()} minutes, ${totalChanges()} changes"
+    val lines = mutableListOf<String>()
+    var currentstart = segments.first().station1
+    var currentend = segments.first().station2
+    var currentline = segments.first().line
 
-    val segmentLines = segments.joinToString("\n") {
-      "- ${it.station1} to ${it.station2} by ${it.line}"
+    for (i in 1 until segments.size) {
+      val seg = segments[i]
+
+      if (currentline == seg.line) {
+        currentend = seg.station2
+      } else {
+        lines.add("- $currentstart to $currentend by $currentline")
+        currentstart = seg.station1
+        currentend = seg.station2
+        currentline = seg.line
+      }
     }
-
-    return "$header\n$segmentLines"
+    lines.add("- $currentstart to $currentend by $currentline")
+    return header + "\n" + lines.joinToString("\n")
   }
 
   fun totalDuration(): Int {

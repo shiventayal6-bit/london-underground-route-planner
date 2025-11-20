@@ -68,9 +68,8 @@ class RoutePlannerTest {
     assertEquals(
       """
             Tufnell Park to Highgate - 6 minutes, 0 changes
-            - Tufnell Park to Archway by Northern Line
-            - Archway to Highgate by Northern Line
-            """.trimIndent(),
+            - Tufnell Park to Highgate by Northern Line
+             """.trimIndent(),
       tufnellParkToHighgate.toString()
     )
   }
@@ -80,12 +79,8 @@ class RoutePlannerTest {
     assertEquals(
       """
             Highgate to Oxford Circus - 18 minutes, 1 changes
-            - Highgate to Archway by Northern Line
-            - Archway to Kentish Town by Northern Line
-            - Kentish Town to Camden Town by Northern Line
-            - Camden Town to Euston by Northern Line
-            - Euston to Warren Street by Victoria Line
-            - Warren Street to Oxford Circus by Victoria Line
+            - Highgate to Euston by Northern Line
+            - Euston to Oxford Circus by Victoria Line
             """.trimIndent(),
       highgateToOxfordCircus.toString()
     )
@@ -162,4 +157,3 @@ class RoutePlannerTest {
     assertEquals(5, routes[1].totalDuration()) // slower route second
   }
 }
-
