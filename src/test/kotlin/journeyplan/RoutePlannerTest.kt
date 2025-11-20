@@ -67,9 +67,9 @@ class RoutePlannerTest {
   fun `toString omits calling points`() {
     assertEquals(
       """
-            Tufnell Park to Highgate - 6 minutes, 0 changes
-            - Tufnell Park to Highgate by Northern Line
-                 """.trimIndent(),
+        Tufnell Park to Highgate - 6 minutes, 0 changes
+        - Tufnell Park to Highgate by Northern Line
+        """.trimIndent(),
       tufnellParkToHighgate.toString()
     )
   }
@@ -78,13 +78,14 @@ class RoutePlannerTest {
   fun `toString shows changes`() {
     assertEquals(
       """
-            Highgate to Oxford Circus - 18 minutes, 1 changes
-            - Highgate to Euston by Northern Line
-            - Euston to Oxford Circus by Victoria Line
-                 """.trimIndent(),
+        Highgate to Oxford Circus - 18 minutes, 1 changes
+        - Highgate to Euston by Northern Line
+        - Euston to Oxford Circus by Victoria Line
+        """.trimIndent(),
       highgateToOxfordCircus.toString()
     )
   }
+
   val lineA = Line("LineA")
   val lineB = Line("LineB")
 
