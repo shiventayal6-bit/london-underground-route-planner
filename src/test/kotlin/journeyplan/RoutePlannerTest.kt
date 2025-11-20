@@ -69,7 +69,7 @@ class RoutePlannerTest {
       """
             Tufnell Park to Highgate - 6 minutes, 0 changes
             - Tufnell Park to Highgate by Northern Line
-             """.trimIndent(),
+                 """.trimIndent(),
       tufnellParkToHighgate.toString()
     )
   }
@@ -81,7 +81,7 @@ class RoutePlannerTest {
             Highgate to Oxford Circus - 18 minutes, 1 changes
             - Highgate to Euston by Northern Line
             - Euston to Oxford Circus by Victoria Line
-            """.trimIndent(),
+                 """.trimIndent(),
       highgateToOxfordCircus.toString()
     )
   }
