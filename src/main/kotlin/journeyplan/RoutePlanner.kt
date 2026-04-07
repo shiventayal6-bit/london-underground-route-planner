@@ -1,41 +1,163 @@
 package journeyplan
 
+import java.util.PriorityQueue
+
 // Add your code for the route planner in this file.
 
 class SubwayMap(val segments: List<Segment>) {
 
-  fun routesFrom(origin: Station, destination: Station): List<Route> {
+  /** Returns every unique station that appears in at least one segment. */
+  fun stations(): Set<Station> =
+    segments.flatMapTo(mutableSetOf()) { listOf(it.station1, it.station2) }
 
-    // Recursive helper
-    fun helper(current: Station, target: Station, visited: Set<Station>): List<Route> {
 
-      //  Base case: reached destination
-      if (current == target) {
-        return listOf(Route(emptyList()))
-      }
+  fun routesFrom(
+    origin: Station,
+    destination: Station,
+    sortBy: (Route) -> Int = { it.totalDuration() }
+  ): List<Route> {
 
-      //  Find all next segments from current that haven't been visited yet
-      val nextSegments = segments.filter { it.station1 == current && it.station2 !in visited }
+    // --- Yen's k-Shortest Paths algorithm ---
+    //
+    // Finds up to K simple (loop-free) paths ordered by total duration, then
+    // re-sorts the final list by the caller's sortBy function.
+    //
+    // Why Yen's rather than plain Dijkstra:
+    //   Plain Dijkstra finds only the single cheapest path. Yen's runs K
+    //   modified Dijkstra calls, each time blocking edges/nodes to force the
+    //   search to deviate from already-found paths, yielding the next-best
+    //   alternative. Complexity is O(K · V · (E + V log V)) — far better than
+    //   enumerating all exponentially many simple paths.
+    //
+    // Note: sortBy takes a complete Route, so it cannot be used as a Dijkstra
+    // edge weight (partial paths don't have a final score yet). Duration is
+    // used internally; sortBy is applied once all K paths are assembled.
 
-      //  Container for all routes starting from current
-      val routes = mutableListOf<Route>()
+    val K = 3  // maximum number of routes to return
 
-      //  Recursive step: for each next segment
-      for (seg in nextSegments) {
-        // Find all routes from the end of this segment to the destination
-        val subRoutes = helper(seg.station2, target, visited + current)
+    // ── Inner Dijkstra ────────────────────────────────────────────────────────
+    // Finds the single cheapest path from source to target, respecting:
+    //   • suspended lines and closed-station interchange rules (from Steps 1–2)
+    //   • blockedEdges and blockedNodes supplied by the Yen's outer loop
+    // Returns the ordered segment list, or null if no path exists.
+    fun dijkstra(
+      source: Station,
+      target: Station,
+      blockedEdges: Set<Segment>,
+      blockedNodes: Set<Station>,
+      arrivalLineAtSource: Line?
+    ): List<Segment>? {
 
-        // Prepend the current segment to each sub-route
-        for (sub in subRoutes) {
-          routes.add(Route(listOf(seg) + sub.segments))
+      // State = (station, arrivalLine): two arrivals at the same station via
+      // different lines are distinct because closed stations restrict exits.
+      data class State(val station: Station, val arrivalLine: Line?)
+      data class Entry(val cost: Int, val state: State, val path: List<Segment>)
+
+      val queue    = PriorityQueue<Entry>(compareBy { it.cost })
+      val bestCost = mutableMapOf<State, Int>()
+
+      val start = State(source, arrivalLineAtSource)
+      queue.add(Entry(0, start, emptyList()))
+      bestCost[start] = 0
+
+      while (queue.isNotEmpty()) {
+        val (cost, state, path) = queue.poll()
+        val (current, arrivalLine) = state
+
+        // Stale-entry check: skip if a cheaper path already settled this state.
+        if (cost > (bestCost[state] ?: Int.MAX_VALUE)) continue
+        // Goal check: cheapest path to target is now known.
+        if (current == target) return path
+
+        for (seg in segments) {
+          if (seg.station1 != current)                                    continue
+          if (seg in blockedEdges)                                        continue
+          if (seg.station2 in blockedNodes)                               continue
+          if (seg.line.isSuspended)                                       continue
+          // Closed station: no line change allowed (null arrivalLine = origin, unrestricted).
+          if (arrivalLine != null && current.isClosed && seg.line != arrivalLine) continue
+
+          val nextState = State(seg.station2, seg.line)
+          val newCost   = cost + seg.time
+          // Relaxation: only enqueue when this is a strictly better path.
+          if (newCost < (bestCost[nextState] ?: Int.MAX_VALUE)) {
+            bestCost[nextState] = newCost
+            queue.add(Entry(newCost, nextState, path + seg))
+          }
         }
       }
-      // Return all routes
-      return routes.sortedBy { it.totalDuration() }
+      return null  // no path exists under the current constraints
     }
 
-    // Start recursion with empty visited set
-    return helper(origin, destination, emptySet())
+    // ── Yen's outer loop ──────────────────────────────────────────────────────
+    // confirmed    – paths accepted as the i-th shortest, in duration order.
+    // candidates   – spur paths found this iteration, not yet ranked.
+    // candidateSet – mirrors candidates for O(1) duplicate detection.
+    val confirmed    = mutableListOf<List<Segment>>()
+    val candidates   = mutableListOf<List<Segment>>()
+    val candidateSet = mutableSetOf<List<Segment>>()
+
+    // Seed: find the single shortest path to start the iteration.
+    val first = dijkstra(origin, destination, emptySet(), emptySet(), null)
+      ?: return emptyList()
+    confirmed.add(first)
+
+    for (k in 1 until K) {
+      val prevPath = confirmed[k - 1]
+
+      // For each node along the previous path, try branching off from it.
+      for (i in prevPath.indices) {
+        val spurNode = prevPath[i].station1
+        // rootPath is the prefix shared between prevPath and the new candidate.
+        val rootPath = prevPath.take(i)
+
+        // Block every edge that any confirmed path uses to leave spurNode after
+        // the same rootPath — without this we would rediscover existing paths.
+        val blockedEdges: Set<Segment> = confirmed
+          .filter  { it.size > i && it.take(i) == rootPath }
+          .mapTo(mutableSetOf()) { it[i] }
+
+        // Remove all intermediate root-path nodes so the spur can't loop back.
+        val blockedNodes: Set<Station> = rootPath.mapTo(mutableSetOf()) { it.station1 }
+
+        // Carry the arrival-line context from the root path into the spur search.
+        val arrivalAtSpur: Line? = rootPath.lastOrNull()?.line
+
+        val spurPath = dijkstra(spurNode, destination, blockedEdges, blockedNodes, arrivalAtSpur)
+        if (spurPath != null) {
+          val totalPath = rootPath + spurPath
+          // Only add genuinely new paths.
+          if (totalPath !in confirmed && totalPath !in candidateSet) {
+            candidates.add(totalPath)
+            candidateSet.add(totalPath)
+          }
+        }
+      }
+
+      if (candidates.isEmpty()) break  // no more simple paths exist
+
+      // Promote the cheapest candidate (by duration) to the confirmed list.
+      val next = candidates.minByOrNull { path -> path.sumOf { it.time } }!!
+      candidates.remove(next)
+      candidateSet.remove(next)
+      confirmed.add(next)
+    }
+
+    // Wrap in Route objects, remove dominated routes, then apply sort.
+    // A route is removed if another route exists with duration <= its duration
+    // AND strictly fewer changes — it offers nothing the better route doesn't.
+    // This keeps routes that trade off against each other (e.g. faster but more
+    // changes, vs slower but fewer changes) while discarding routes that are
+    // equal in speed but worse in changes.
+    val routes = confirmed.map { Route(it) }
+    val nonDominated = routes.filter { candidate ->
+      routes.none { other ->
+        other !== candidate &&
+          other.totalDuration() <= candidate.totalDuration() &&
+          other.totalChanges() < candidate.totalChanges()
+      }
+    }
+    return nonDominated.sortedBy { sortBy(it) }
   }
 }
 class Route(val segments: List<Segment>) {
@@ -89,5 +211,5 @@ class Route(val segments: List<Segment>) {
     }
 
     return changes
-  }
+  } 
 }

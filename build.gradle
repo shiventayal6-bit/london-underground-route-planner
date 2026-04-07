@@ -4,6 +4,9 @@ buildscript {
     ext.kotlin_version = "2.0.21"
     ext.jvm_version = 21
     ext.kotlinter_version = "3.15.0"
+    ext.ktor_version = "2.3.12"
+    ext.coroutines_version = "1.9.0"
+    ext.serialization_version = "1.7.3"
     repositories {
         mavenCentral()
     }
@@ -16,6 +19,8 @@ plugins {
     id 'application'
     id 'org.jetbrains.kotlin.jvm' version "$kotlin_version"
     id 'org.jmailen.kotlinter' version "$kotlinter_version"
+    id 'org.jetbrains.kotlin.plugin.serialization' version "$kotlin_version"
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
 }
 
 group = 'uk.ac.ic.doc'
@@ -37,8 +42,31 @@ repositories {
     mavenCentral()
 }
 
+application {
+    mainClass = 'journeyplan.MainKt'
+}
+
 dependencies {
     implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+
+    // Coroutines
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutines_version"
+
+    // JSON serialisation
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:$serialization_version"
+
+    // Ktor HTTP client — used by TflDataLoader to fetch live tube data
+    implementation "io.ktor:ktor-client-core:$ktor_version"
+    implementation "io.ktor:ktor-client-cio:$ktor_version"
+    implementation "io.ktor:ktor-client-content-negotiation:$ktor_version"
+    implementation "io.ktor:ktor-serialization-kotlinx-json:$ktor_version"
+
+    // Ktor HTTP server — used by the web UI (Step 5)
+    implementation "io.ktor:ktor-server-core:$ktor_version"
+    implementation "io.ktor:ktor-server-netty:$ktor_version"
+    implementation "io.ktor:ktor-server-content-negotiation:$ktor_version"
+    implementation "io.ktor:ktor-server-html-builder:$ktor_version"
+
     testImplementation 'junit:junit:4.13.2'
     testImplementation "org.jetbrains.kotlin:kotlin-test-junit:$kotlin_version"
 }
