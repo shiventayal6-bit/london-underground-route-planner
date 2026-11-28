@@ -58,13 +58,12 @@
 - Replaced the single-page script with a strict TypeScript React/Vite app using TanStack Query, Zod response validation, Tailwind, Framer Motion, Radix Dialog, and a lazily loaded MapLibre map. Station, line, search, journey, status, and metadata requests use the generated OpenAPI type declarations.
 - Added station autocomplete and keyboard controls, recent pairs, command palette, URL-backed settings, swap, line avoidance, transfer penalty, Pareto/alternatives modes, trade-off journey cards, stop expansion, route drawing and fit, drag-to-nearest-station pins, dark/light/system themes, mobile sheet, stale/error states, live status, and routing stats.
 - Production map styles are CARTO dark-matter and positron with attribution. Browser tests replace the style document locally so screenshots and tests do not rely on live map tiles. Captured line-status data is used in the disruption E2E.
-- Screenshots are saved under `docs/screenshots/`. The real Lighthouse run has not yet been recorded; Vite currently warns that the lazy MapLibre chunk is about 1.1 MB uncompressed, a known download-cost risk.
+- At this checkpoint, screenshots were saved under `docs/screenshots/`, but Lighthouse had not yet been run. The later production audit and bundle measurements are recorded below; the MapLibre chunk remains about 1.1 MB uncompressed.
 
-### Phase 8 — delivery automation (in progress, 2026-11-28)
+### Phase 8 — delivery automation (initial setup, 2026-11-28)
 
 - Added `Makefile` targets, a Node/Gradle/JRE multi-stage Dockerfile with non-root runtime and health check, Docker Compose, a Render blueprint, and GitHub Actions checks for Kotlin lint/tests, frontend checks, browser E2E, and Docker build.
-- Added JMH/kotlinx-benchmark cases for five recorded journeys, Dijkstra, Yen at K=3/5/10, Pareto, and a baseline Dijkstra that scans all edges at each settled state. Benchmark measurements and any optimization decision remain pending.
-- Coverage and benchmark results are recorded only after their actual reports complete. No Lighthouse score is claimed until Lighthouse runs against the production server.
+- Added JMH/kotlinx-benchmark cases for five recorded journeys, Dijkstra, Yen at K=3/5/10, Pareto, and a baseline Dijkstra that scans all edges at each settled state. Measurements and the optimization choice were still pending at this initial setup checkpoint; the actual results follow.
 
 ### Phase 7 verification follow-up — production browser fixes (2026-11-28)
 
