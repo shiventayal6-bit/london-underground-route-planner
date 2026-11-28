@@ -8,16 +8,16 @@ A Tube journey planner that makes route choices understandable. It shows the tim
 
 The browser test suite saves these from the real app and captured TfL fixtures:
 
-| Plan a route | Compare the map themes |
-| --- | --- |
+| Plan a route                                       | Compare the map themes                                         |
+| -------------------------------------------------- | -------------------------------------------------------------- |
 | ![Empty planner](docs/screenshots/empty-state.png) | ![Dark journey map](docs/screenshots/journey-desktop-dark.png) |
 
-| Journey details | Live disruption |
-| --- | --- |
+| Journey details                                                           | Live disruption                                            |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | ![Under the hood journey statistics](docs/screenshots/under-the-hood.png) | ![Disruption alert](docs/screenshots/disruption-alert.png) |
 
-| Mobile planner |
-| --- |
+| Mobile planner                                                    |
+| ----------------------------------------------------------------- |
 | ![Mobile journey sheet](docs/screenshots/mobile-bottom-sheet.png) |
 
 ## What it does
@@ -64,16 +64,16 @@ The optional `TFL_APP_KEY` improves TfL API access but is not required. The serv
 
 ## Stack and why
 
-| Technology | Role |
-| --- | --- |
-| Kotlin + Gradle multi-module | Keeps the routing core separate from ingestion, HTTP, and benchmark code. |
-| Ktor | Provides the asynchronous API, SSE, and offline-testable HTTP client. |
-| TfL Open Data | Supplies ordered route branches, timetable intervals, line status, station IDs, and coordinates. |
-| React + strict TypeScript + Vite | Makes the interactive planner and URL state testable while keeping the browser build fast. |
-| TanStack Query + Zod | Manages server state and checks responses at runtime. |
-| MapLibre + CARTO | Provides vector layers for station markers and animated route legs without a map API key. |
-| JUnit + Kotest + Vitest + Playwright | Covers legacy regressions, algorithm oracles, API behavior, UI components, and browser flows. |
-| JMH + Kover | Measures routing time/allocation and reports core line coverage. |
+| Technology                           | Role                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Kotlin + Gradle multi-module         | Keeps the routing core separate from ingestion, HTTP, and benchmark code.                        |
+| Ktor                                 | Provides the asynchronous API, SSE, and offline-testable HTTP client.                            |
+| TfL Open Data                        | Supplies ordered route branches, timetable intervals, line status, station IDs, and coordinates. |
+| React + strict TypeScript + Vite     | Makes the interactive planner and URL state testable while keeping the browser build fast.       |
+| TanStack Query + Zod                 | Manages server state and checks responses at runtime.                                            |
+| MapLibre + CARTO                     | Provides vector layers for station markers and animated route legs without a map API key.        |
+| JUnit + Kotest + Vitest + Playwright | Covers legacy regressions, algorithm oracles, API behavior, UI components, and browser flows.    |
+| JMH + Kover                          | Measures routing time/allocation and reports core line coverage.                                 |
 
 ## Verification and measurements
 
@@ -81,13 +81,13 @@ The recorded suite has **39 passing backend test cases**: 23 core, 6 TfL, and 10
 
 Measured JMH results below are medians across five recorded journeys on an Apple M2 laptop; p99 and allocation methodology are in [Performance](docs/PERFORMANCE.md).
 
-| Operation | p50 | p99 |
-| --- | ---: | ---: |
-| Dijkstra | 20.64 µs | 90.12 µs |
-| Yen K=3 | 196.10 µs | 436.18 µs |
-| Yen K=5 | 702.46 µs | 2,672.64 µs |
-| Yen K=10 | 3,543.04 µs | 6,129.25 µs |
-| Pareto | 236.80 µs | 789.40 µs |
+| Operation |         p50 |         p99 |
+| --------- | ----------: | ----------: |
+| Dijkstra  |    20.64 µs |    90.12 µs |
+| Yen K=3   |   196.10 µs |   436.18 µs |
+| Yen K=5   |   702.46 µs | 2,672.64 µs |
+| Yen K=10  | 3,543.04 µs | 6,129.25 µs |
+| Pareto    |   236.80 µs |   789.40 µs |
 
 Two Lighthouse 13.6.0 runs on the local production build measured mobile scores of **27–28 Performance, 100 Accessibility, 96 Best Practices, and 100 SEO**; desktop scores ranged from **48–61**, with Accessibility 100, Best Practices 96, and SEO 100 on both. The 95+ Performance target was not met; client and map JavaScript startup remain a bottleneck. Details are in [Performance](docs/PERFORMANCE.md). The raw JMH JSON and before/after workspace measurements are checked in under `docs/`.
 

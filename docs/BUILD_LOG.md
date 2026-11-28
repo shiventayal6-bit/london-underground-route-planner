@@ -86,9 +86,8 @@
 - `make build` succeeded with JDK 21 and Node 24.13.0. `make test` passed 39 backend, 7 frontend, and 4 Playwright tests. `make lint` passed ktlint, detekt, ESLint, TypeScript, and Prettier.
 - Kover reports 92.7% core line coverage (727/784). The browser suite refreshed six screenshots under `docs/screenshots/` from the captured snapshot and disruption fixture.
 - The final production JAR returned `/health/ready` 200 with `stale: true` while `TFL_API_BASE` pointed at `127.0.0.1:9`. All five HTTP golden journeys returned the expected direct or one-change line sequence. Full commands and response excerpts are in `docs/VERIFICATION.md`.
-- A fresh local clone check and `make run` verification are being completed after the verification record is committed. Lighthouse's 95+ Performance goal remains unmet and is reported without adjustment.
+- A clean local clone of commit `50fd5f6` completed `make build` successfully in 22 seconds. The final `make run` command served the UI at 200 and returned `/health/ready` 200 with `stale: true` while TfL was unreachable. Lighthouse's 95+ Performance goal remains unmet and is reported without adjustment.
 
 ### Phase 10 — technical documentation (2026-11-28)
 
 - Added the audit, architecture, routing algorithm explanation and complexity, ten decision records, interview guide, performance results, OpenAPI contract, deployment guide, and final verification record. README and this build log distinguish measured facts from assumptions and list current data and performance limitations.
-

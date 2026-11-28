@@ -6,6 +6,16 @@ Run on 2026-11-28 with Microsoft OpenJDK 21.0.13.1 and Node 24.13.0 on an Apple 
 
 `make build` completed successfully and produced `server/build/libs/server-2.0.0-all.jar`. The frontend build emitted split app and MapLibre chunks, precompressed assets, local Inter and DM Mono fonts, and `robots.txt`.
 
+A clean clone of commit `50fd5f6` was also built from scratch:
+
+```sh
+git clone --quiet /Users/shiventayal/Desktop/kotlinjourneyplanner_st3125 /private/tmp/kjp-fresh-clone
+cd /private/tmp/kjp-fresh-clone
+JAVA_HOME=/Users/shiventayal/Library/Java/JavaVirtualMachines/ms-21.0.13.1/Contents/Home make build
+```
+
+The clean clone reported `BUILD SUCCESSFUL in 22s`.
+
 `make lint` passed with ktlint, detekt, ESLint, TypeScript, and Prettier. `make test` passed:
 
 - Backend: 39 tests (core 23, TfL 6, server 10).
@@ -21,15 +31,16 @@ The property suite ran 1,000 seeded random graph examples for each of four prope
 The production JAR was started with the TfL host deliberately unreachable:
 
 ```sh
+JAVA_HOME=/Users/shiventayal/Library/Java/JavaVirtualMachines/ms-21.0.13.1/Contents/Home \
 TFL_API_BASE=http://127.0.0.1:9 \
-SNAPSHOT_PATH=/private/tmp/kjp-snapshot.json \
-PORT=8080 java -jar server/build/libs/server-2.0.0-all.jar
+SNAPSHOT_PATH=/private/tmp/kjp-final-snapshot.json \
+make run
 ```
 
 The process reported `Application started` and `Responding at http://0.0.0.0:8080`. `GET /health/ready` returned:
 
 ```json
-{"status":"ready","stale":true}
+{ "status": "ready", "stale": true }
 ```
 
 `GET /api/v1/meta` returned 200 with `source: "bundled_snapshot"`, `stale: true`, 272 stations, 11 lines, 756 directed edges, and 28 fallback-time edges. `GET /` and `/robots.txt` returned 200. The app UI displayed its “Using saved Tube data” freshness notice. The screenshots below were saved by the Playwright browser suite using the recorded network and status fixtures:
@@ -55,7 +66,12 @@ curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
 ```
 
 ```json
-{"journeys":[{"label":"Direct","totalSeconds":540,"interchanges":0,"lines":["Victoria"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":67,"dijkstraRuns":1}}
+{
+  "journeys": [
+    { "label": "Direct", "totalSeconds": 540, "interchanges": 0, "lines": ["Victoria"] }
+  ],
+  "stats": { "algorithm": "yen-k-shortest", "nodesSettled": 67, "dijkstraRuns": 1 }
+}
 ```
 
 ### Holborn → Liverpool Street
@@ -68,7 +84,10 @@ curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
 ```
 
 ```json
-{"journeys":[{"label":"Direct","totalSeconds":420,"interchanges":0,"lines":["Central"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":19,"dijkstraRuns":1}}
+{
+  "journeys": [{ "label": "Direct", "totalSeconds": 420, "interchanges": 0, "lines": ["Central"] }],
+  "stats": { "algorithm": "yen-k-shortest", "nodesSettled": 19, "dijkstraRuns": 1 }
+}
 ```
 
 ### Waterloo → Canary Wharf
@@ -81,7 +100,10 @@ curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
 ```
 
 ```json
-{"journeys":[{"label":"Direct","totalSeconds":600,"interchanges":0,"lines":["Jubilee"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":65,"dijkstraRuns":1}}
+{
+  "journeys": [{ "label": "Direct", "totalSeconds": 600, "interchanges": 0, "lines": ["Jubilee"] }],
+  "stats": { "algorithm": "yen-k-shortest", "nodesSettled": 65, "dijkstraRuns": 1 }
+}
 ```
 
 ### Oxford Circus → Bond Street
@@ -94,7 +116,10 @@ curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
 ```
 
 ```json
-{"journeys":[{"label":"Direct","totalSeconds":60,"interchanges":0,"lines":["Central"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":2,"dijkstraRuns":1}}
+{
+  "journeys": [{ "label": "Direct", "totalSeconds": 60, "interchanges": 0, "lines": ["Central"] }],
+  "stats": { "algorithm": "yen-k-shortest", "nodesSettled": 2, "dijkstraRuns": 1 }
+}
 ```
 
 ### South Kensington → North Acton
@@ -107,7 +132,17 @@ curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
 ```
 
 ```json
-{"journeys":[{"label":"Fastest · Fewest changes","totalSeconds":1241,"interchanges":1,"lines":["District","Central"]}],"stats":{"algorithm":"pareto-label-setting","nodesSettled":443}}
+{
+  "journeys": [
+    {
+      "label": "Fastest · Fewest changes",
+      "totalSeconds": 1241,
+      "interchanges": 1,
+      "lines": ["District", "Central"]
+    }
+  ],
+  "stats": { "algorithm": "pareto-label-setting", "nodesSettled": 443 }
+}
 ```
 
 ## Lighthouse
