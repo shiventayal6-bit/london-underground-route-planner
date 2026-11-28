@@ -36,3 +36,12 @@
 - `:tfl:test` passed 6 reported tests, including offline fixture ingestion, persistence round-trip, duplicate-name station identity, retry behavior, and the five recorded-network golden journeys. At this stage, live run times are static values from the captured timetable and reverse-edge times mirror the outbound interval; no headway, departure-time, or live train-position model is included.
 - Station-level closure data is not present in the captured line-status endpoint. The core supports closed stations, but the poller for that separate source remains outstanding.
 
+### Phase 6 — Ktor API and snapshot lifecycle (in progress, 2026-11-28)
+
+- Replaced the old embedded HTML handler and request-time TfL loader with a Ktor API over the new domain and ingestion modules. The server loads a disk snapshot first, then the bundled snapshot, marks snapshot-backed data stale, and begins TfL refresh/status polling in background coroutines.
+- Network and status are held in one `AtomicReference<RuntimeNetworkState>`. Routes capture that value once before validating or routing; refreshed state is published as a whole. A simulated 503 test confirms the bundled 272-station network stays ready and is marked stale with an error when TfL cannot refresh.
+- Added `/api/v1/stations`, `/lines`, `/stations/search`, `/journeys`, `/status/stream`, `/meta`, plus liveness, readiness, and Prometheus metrics. Journey routing runs on `Dispatchers.Default`; Caffeine keys include network timestamp and status version. Problems use `application/problem+json`, including 400, 404, 422, 429, and 503 cases.
+- Added a fixed-window in-process rate limiter, dev-only CORS, gzip/deflate compression, security headers, request IDs, and JSON-formatted HTTP request logs. Deployment settings come from `application.conf` with environment overrides.
+- `:server:test` passed 9 reported cases across the Ktor `testApplication` endpoint tests and the offline lifecycle test. These cover status stream serialization through `?once=true`, cache invalidation on status version, and error mappings. Normal SSE remains a continuous stream.
+- Remaining in this phase: OpenAPI contract, broader configuration validation, and static production frontend serving. Brotli compression for dynamically generated API responses is not in place; the Ktor compressor currently enables gzip and deflate.
+

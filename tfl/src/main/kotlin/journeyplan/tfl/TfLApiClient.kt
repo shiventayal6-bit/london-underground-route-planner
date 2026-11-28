@@ -115,6 +115,7 @@ class TfLApiClient(
       appKey: String? = System.getenv("TFL_APP_KEY"),
       timeouts: TfLTimeouts = TfLTimeouts(),
       retryPolicy: RetryPolicy = RetryPolicy(),
+      baseUrl: String = API_BASE,
     ): TfLApiClient {
       val parser = Json { ignoreUnknownKeys = true }
       val httpClient = HttpClient(CIO) {
@@ -126,7 +127,7 @@ class TfLApiClient(
         }
         install(ContentNegotiation) { json(parser) }
       }
-      return TfLApiClient(httpClient, appKey, retryPolicy)
+      return TfLApiClient(httpClient, appKey, retryPolicy, baseUrl)
     }
   }
 }
