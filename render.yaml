@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: london-journey-planner
+    runtime: docker
+    healthCheckPath: /health/ready
+    envVars:
+      - key: SNAPSHOT_PATH
+        value: /tmp/network-snapshot.json
+      - key: INTERCHANGE_PENALTY_SECONDS
+        value: '180'
+      - key: TFL_APP_KEY
+        sync: false

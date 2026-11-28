@@ -1,1 +1,4 @@
-./gradlew clean compileKotlin compileTestKotlin test lintKotlin
+#!/bin/sh
+set -eu
+
+exec make build

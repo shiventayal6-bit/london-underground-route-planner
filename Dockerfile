@@ -1,26 +1,25 @@
-# ── Stage 1: build fat JAR ────────────────────────────────────────────────────
+FROM node:24-alpine AS frontend
+WORKDIR /app/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+COPY docs/openapi.yaml /app/docs/openapi.yaml
+RUN npm run build
+
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /app
+COPY . .
+COPY --from=frontend /app/web/dist ./web/dist
+RUN chmod +x gradlew && ./gradlew :server:shadowJar -x buildWeb --no-daemon
 
-# Copy Gradle wrapper + build config first so dependency layers are cached
-# and only rebuilt when build.gradle changes, not on every source change.
-COPY gradlew gradlew.bat* ./
-COPY gradle/ gradle/
-COPY build.gradle ./
-RUN chmod +x gradlew
-RUN ./gradlew dependencies --no-daemon -q 2>/dev/null || true
-
-# Copy source and produce the shadow (uber) JAR
-COPY src/ src/
-RUN ./gradlew shadowJar --no-daemon -x test -x lintKotlin
-
-# ── Stage 2: minimal runtime image ───────────────────────────────────────────
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
-
-COPY --from=builder /app/build/libs/*-all.jar app.jar
-
-# Railway injects $PORT; default to 8080 for local docker run
+RUN addgroup -S planner && adduser -S -G planner planner \
+  && mkdir -p /app/data && chown planner:planner /app/data
+COPY --from=builder --chown=planner:planner /app/server/build/libs/server-2.0.0-all.jar /app/app.jar
+USER planner
+ENV PORT=8080
 EXPOSE 8080
-
-CMD ["java", "-jar", "app.jar"]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+  CMD wget -q -O - "http://127.0.0.1:${PORT}/health/ready" >/dev/null || exit 1
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
