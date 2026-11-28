@@ -36,7 +36,7 @@
 - `:tfl:test` passed 6 reported tests, including offline fixture ingestion, persistence round-trip, duplicate-name station identity, retry behavior, and the five recorded-network golden journeys. At this stage, live run times are static values from the captured timetable and reverse-edge times mirror the outbound interval; no headway, departure-time, or live train-position model is included.
 - Station-level closure data is not present in the captured line-status endpoint. The core supports closed stations, but the poller for that separate source remains outstanding.
 
-### Phase 6 — Ktor API and snapshot lifecycle (in progress, 2026-11-28)
+### Phase 6 — Ktor API and snapshot lifecycle (initial implementation, 2026-11-28)
 
 - Replaced the old embedded HTML handler and request-time TfL loader with a Ktor API over the new domain and ingestion modules. The server loads a disk snapshot first, then the bundled snapshot, marks snapshot-backed data stale, and begins TfL refresh/status polling in background coroutines.
 - Network and status are held in one `AtomicReference<RuntimeNetworkState>`. Routes capture that value once before validating or routing; refreshed state is published as a whole. A simulated 503 test confirms the bundled 272-station network stays ready and is marked stale with an error when TfL cannot refresh.
@@ -44,4 +44,51 @@
 - Added a fixed-window in-process rate limiter, dev-only CORS, gzip/deflate compression, security headers, request IDs, and JSON-formatted HTTP request logs. Deployment settings come from `application.conf` with environment overrides.
 - `:server:test` passed 9 reported cases across the Ktor `testApplication` endpoint tests and the offline lifecycle test. These cover status stream serialization through `?once=true`, cache invalidation on status version, and error mappings. Normal SSE remains a continuous stream.
 - Remaining in this phase: OpenAPI contract, broader configuration validation, and static production frontend serving. Brotli compression for dynamically generated API responses is not in place; the Ktor compressor currently enables gzip and deflate.
+
+### Phase 6 completion — API contract and production assets (2026-11-28)
+
+- Added `docs/openapi.yaml` for the versioned JSON API and generated the frontend's TypeScript declarations from it. Added `GET /health/live`, `GET /health/ready`, and Prometheus `/metrics` checks to the endpoint suite.
+- Added bounded journey caching keyed by query plus network/status version, a fixed-window in-process rate limiter, structured JSON request logs with request IDs, dev-only CORS, security headers, and status SSE. Ktor serves the compiled Vite app and precompressed `.br`/`.gz` static files from the same JAR; live API responses use Ktor gzip/deflate.
+- Refactored API routes into health, station, journey, status, metadata, and frontend registration functions. Enforced ktlint and detekt on Gradle `check`; detekt's method-length threshold allows the nested Ktor journey endpoint handler while keeping the remaining default checks active.
+- `:server:test` now reports 10 passing test cases, including error status codes, offline snapshot fallback, status-version caching, SSE serialization, static HTML, and Brotli asset serving.
+- The status feed does not include a station-closure model, so the server only updates line suspensions. The API remains usable without a successful TfL refresh as long as a disk or bundled snapshot is available.
+
+### Phase 7 — React and MapLibre frontend (2026-11-28)
+
+- Replaced the single-page script with a strict TypeScript React/Vite app using TanStack Query, Zod response validation, Tailwind, Framer Motion, Radix Dialog, and a lazily loaded MapLibre map. Station, line, search, journey, status, and metadata requests use the generated OpenAPI type declarations.
+- Added station autocomplete and keyboard controls, recent pairs, command palette, URL-backed settings, swap, line avoidance, transfer penalty, Pareto/alternatives modes, trade-off journey cards, stop expansion, route drawing and fit, drag-to-nearest-station pins, dark/light/system themes, mobile sheet, stale/error states, live status, and routing stats.
+- Production map styles are CARTO dark-matter and positron with attribution. Browser tests replace the style document locally so screenshots and tests do not rely on live map tiles. Captured line-status data is used in the disruption E2E.
+- Screenshots are saved under `docs/screenshots/`. The real Lighthouse run has not yet been recorded; Vite currently warns that the lazy MapLibre chunk is about 1.1 MB uncompressed, a known download-cost risk.
+
+### Phase 8 — delivery automation (in progress, 2026-11-28)
+
+- Added `Makefile` targets, a Node/Gradle/JRE multi-stage Dockerfile with non-root runtime and health check, Docker Compose, a Render blueprint, and GitHub Actions checks for Kotlin lint/tests, frontend checks, browser E2E, and Docker build.
+- Added JMH/kotlinx-benchmark cases for five recorded journeys, Dijkstra, Yen at K=3/5/10, Pareto, and a baseline Dijkstra that scans all edges at each settled state. Benchmark measurements and any optimization decision remain pending.
+- Coverage and benchmark results are recorded only after their actual reports complete. No Lighthouse score is claimed until Lighthouse runs against the production server.
+
+### Phase 7 verification follow-up — production browser fixes (2026-11-28)
+
+- Lighthouse exposed a CSP host mismatch for CARTO and a MapLibre worker URL that resolved to the SPA HTML response. Added the CARTO root host to `connect-src`, bundled MapLibre's worker as a Vite asset, and confirmed the worker and style load without browser console errors.
+- Self-hosted Inter and DM Mono to remove a render-blocking Google Fonts request. MapLibre is still code-split and now initializes from an idle callback so the planner panel can render first. Added a fallback message for browsers without WebGL2.
+- Lighthouse 13.6.0 on the production JAR measured mobile scores of 27–28 Performance, 100 Accessibility, 96 Best Practices, and 100 SEO; desktop Performance varied from 48 to 61, with 100/96/100 for the other categories. The Performance target of 95+ was not reached. Startup JavaScript evaluation and unused code remain the measured bottleneck.
+- The link-label audit found that the brand's redundant explicit accessible name excluded its visible text. The `aria-label` was removed so the link name comes from its visible contents; the final Lighthouse pass is recorded in `docs/VERIFICATION.md`.
+
+### Phase 8 completion — measured routing, CI, and deployment (2026-11-28)
+
+- JMH measured median p50/p99 latencies of 20.64/90.12 µs for Dijkstra, 196.10/436.18 µs for Yen K=3, 702.46/2,672.64 µs for K=5, 3,543.04/6,129.25 µs for K=10, and 236.80/789.40 µs for Pareto. The benchmarks ran on an Apple M2 MacBook Pro with 8 GB RAM and JDK 21.0.13.1.
+- Reusing one request-local Dijkstra workspace across Yen spur searches reduced measured allocation by 74.2% at K=3, 80.7% at K=5, and 66.9% at K=10. Latency did not improve consistently, so no latency improvement is claimed.
+- Added `render.yaml`, a non-root multi-stage Dockerfile, Compose configuration, and GitHub Actions CI. Docker is not installed in this environment, so a local Docker build could not be measured; CI runs `docker build`.
+- Replaced obsolete Railway settings with Render deployment instructions and updated the legacy `build.sh` entry point to call `make build`.
+- Replaced full Framer Motion components with `m` plus `LazyMotion` and removed the layout animation feature that the app did not need. The initial client bundle fell from 170.53 KiB to 154.96 KiB gzip in the Vite build; Lighthouse still measured slow mobile startup, so this is recorded as a size reduction rather than a score improvement.
+
+### Phase 9 — final verification results (2026-11-28)
+
+- `make build` succeeded with JDK 21 and Node 24.13.0. `make test` passed 39 backend, 7 frontend, and 4 Playwright tests. `make lint` passed ktlint, detekt, ESLint, TypeScript, and Prettier.
+- Kover reports 92.7% core line coverage (727/784). The browser suite refreshed six screenshots under `docs/screenshots/` from the captured snapshot and disruption fixture.
+- The final production JAR returned `/health/ready` 200 with `stale: true` while `TFL_API_BASE` pointed at `127.0.0.1:9`. All five HTTP golden journeys returned the expected direct or one-change line sequence. Full commands and response excerpts are in `docs/VERIFICATION.md`.
+- A fresh local clone check and `make run` verification are being completed after the verification record is committed. Lighthouse's 95+ Performance goal remains unmet and is reported without adjustment.
+
+### Phase 10 — technical documentation (2026-11-28)
+
+- Added the audit, architecture, routing algorithm explanation and complexity, ten decision records, interview guide, performance results, OpenAPI contract, deployment guide, and final verification record. README and this build log distinguish measured facts from assumptions and list current data and performance limitations.
 

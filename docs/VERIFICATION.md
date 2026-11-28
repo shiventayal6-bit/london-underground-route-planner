@@ -1,0 +1,117 @@
+# Verification record
+
+Run on 2026-11-28 with Microsoft OpenJDK 21.0.13.1 and Node 24.13.0 on an Apple M2 MacBook Pro (8 GB RAM, macOS Darwin 25.2). The commands below were run against the checked-in TfL fixture or the final production JAR as appropriate.
+
+## Build, lint, and tests
+
+`make build` completed successfully and produced `server/build/libs/server-2.0.0-all.jar`. The frontend build emitted split app and MapLibre chunks, precompressed assets, local Inter and DM Mono fonts, and `robots.txt`.
+
+`make lint` passed with ktlint, detekt, ESLint, TypeScript, and Prettier. `make test` passed:
+
+- Backend: 39 tests (core 23, TfL 6, server 10).
+- Frontend: 7 Vitest tests.
+- Browser: 4 Playwright E2E tests.
+- Total: 50 passing tests, 0 failures.
+- Core Kover line coverage: 92.7% (727/784 executable lines).
+
+The property suite ran 1,000 seeded random graph examples for each of four properties (4,000 graph trials), checking Dijkstra, Yen, Pareto, route simplicity, and status constraints against the test-only exhaustive oracle.
+
+## Production startup and simulated TfL outage
+
+The production JAR was started with the TfL host deliberately unreachable:
+
+```sh
+TFL_API_BASE=http://127.0.0.1:9 \
+SNAPSHOT_PATH=/private/tmp/kjp-snapshot.json \
+PORT=8080 java -jar server/build/libs/server-2.0.0-all.jar
+```
+
+The process reported `Application started` and `Responding at http://0.0.0.0:8080`. `GET /health/ready` returned:
+
+```json
+{"status":"ready","stale":true}
+```
+
+`GET /api/v1/meta` returned 200 with `source: "bundled_snapshot"`, `stale: true`, 272 stations, 11 lines, 756 directed edges, and 28 fallback-time edges. `GET /` and `/robots.txt` returned 200. The app UI displayed its “Using saved Tube data” freshness notice. The screenshots below were saved by the Playwright browser suite using the recorded network and status fixtures:
+
+- [Empty state](screenshots/empty-state.png)
+- [Completed journey, desktop dark](screenshots/journey-desktop-dark.png)
+- [Completed journey, desktop light](screenshots/journey-desktop-light.png)
+- [Mobile bottom sheet](screenshots/mobile-bottom-sheet.png)
+- [Captured disruption alert](screenshots/disruption-alert.png)
+- [Under the hood panel](screenshots/under-the-hood.png)
+
+## Golden journeys through the production HTTP API
+
+The projections below retain the route, line, time, interchange, and routing-stat fields from actual production API responses. Runtime `computeTimeMicros` is intentionally omitted because it changes from request to request.
+
+### King's Cross St. Pancras → Victoria
+
+```sh
+curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
+  --data-urlencode 'from=940GZZLUKSX' --data-urlencode 'to=940GZZLUVIC' \
+  --data-urlencode 'mode=alternatives' --data-urlencode 'k=1' \
+| jq '{journeys:[.journeys[]|{label,totalSeconds,interchanges,lines:[.legs[].lineName]}],stats:{algorithm:.stats.algorithm,nodesSettled:.stats.nodesSettled,dijkstraRuns:.stats.dijkstraRuns}}'
+```
+
+```json
+{"journeys":[{"label":"Direct","totalSeconds":540,"interchanges":0,"lines":["Victoria"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":67,"dijkstraRuns":1}}
+```
+
+### Holborn → Liverpool Street
+
+```sh
+curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
+  --data-urlencode 'from=940GZZLUHBN' --data-urlencode 'to=940GZZLULVT' \
+  --data-urlencode 'mode=alternatives' --data-urlencode 'k=1' \
+| jq '{journeys:[.journeys[]|{label,totalSeconds,interchanges,lines:[.legs[].lineName]}],stats:{algorithm:.stats.algorithm,nodesSettled:.stats.nodesSettled,dijkstraRuns:.stats.dijkstraRuns}}'
+```
+
+```json
+{"journeys":[{"label":"Direct","totalSeconds":420,"interchanges":0,"lines":["Central"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":19,"dijkstraRuns":1}}
+```
+
+### Waterloo → Canary Wharf
+
+```sh
+curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
+  --data-urlencode 'from=940GZZLUWLO' --data-urlencode 'to=940GZZLUCYF' \
+  --data-urlencode 'mode=alternatives' --data-urlencode 'k=1' \
+| jq '{journeys:[.journeys[]|{label,totalSeconds,interchanges,lines:[.legs[].lineName]}],stats:{algorithm:.stats.algorithm,nodesSettled:.stats.nodesSettled,dijkstraRuns:.stats.dijkstraRuns}}'
+```
+
+```json
+{"journeys":[{"label":"Direct","totalSeconds":600,"interchanges":0,"lines":["Jubilee"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":65,"dijkstraRuns":1}}
+```
+
+### Oxford Circus → Bond Street
+
+```sh
+curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
+  --data-urlencode 'from=940GZZLUOXC' --data-urlencode 'to=940GZZLUBND' \
+  --data-urlencode 'mode=alternatives' --data-urlencode 'k=1' \
+| jq '{journeys:[.journeys[]|{label,totalSeconds,interchanges,lines:[.legs[].lineName]}],stats:{algorithm:.stats.algorithm,nodesSettled:.stats.nodesSettled,dijkstraRuns:.stats.dijkstraRuns}}'
+```
+
+```json
+{"journeys":[{"label":"Direct","totalSeconds":60,"interchanges":0,"lines":["Central"]}],"stats":{"algorithm":"yen-k-shortest","nodesSettled":2,"dijkstraRuns":1}}
+```
+
+### South Kensington → North Acton
+
+```sh
+curl -sS -G 'http://127.0.0.1:8080/api/v1/journeys' \
+  --data-urlencode 'from=940GZZLUSKS' --data-urlencode 'to=940GZZLUNAN' \
+  --data-urlencode 'mode=pareto' \
+| jq '{journeys:[.journeys[]|{label,totalSeconds,interchanges,lines:[.legs[].lineName]}],stats:{algorithm:.stats.algorithm,nodesSettled:.stats.nodesSettled}}'
+```
+
+```json
+{"journeys":[{"label":"Fastest · Fewest changes","totalSeconds":1241,"interchanges":1,"lines":["District","Central"]}],"stats":{"algorithm":"pareto-label-setting","nodesSettled":443}}
+```
+
+## Lighthouse
+
+Lighthouse 13.6.0 ran twice against the final production build with headless Chromium and SwiftShader WebGL. Mobile scores ranged **27–28 Performance, 100 Accessibility, 96 Best Practices, 100 SEO**; desktop scores ranged **48–61 Performance**, with the other three categories 100/96/100 on both runs. The 95+ Performance goal was not reached; startup JavaScript work remains the main measured problem. See [PERFORMANCE.md](PERFORMANCE.md) for the measured FCP, LCP, TBT, CLS, and bundle-size ranges.
+
+The local Docker image build was not run because Docker is not installed in this environment (`docker: command not found`). The GitHub Actions workflow includes a Docker build step.

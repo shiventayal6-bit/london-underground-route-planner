@@ -1,0 +1,241 @@
+openapi: 3.1.0
+info:
+  title: London Underground Journey Planner API
+  version: 1.0.0
+  description: Versioned JSON API backed by a recorded TfL Tube network snapshot.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/stations:
+    get:
+      operationId: listStations
+      responses:
+        '200':
+          description: Tube stations and served lines.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Station' }
+        '503':
+          description: No snapshot is available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /api/v1/lines:
+    get:
+      operationId: listLines
+      responses:
+        '200':
+          description: Tube lines and latest known status.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Line' }
+  /api/v1/stations/search:
+    get:
+      operationId: searchStations
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 80 } }
+      responses:
+        '200':
+          description: Ranked station matches.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StationSearch' }
+        '400': { $ref: '#/components/responses/Problem' }
+  /api/v1/journeys:
+    get:
+      operationId: findJourneys
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string } }
+        - { name: to, in: query, required: true, schema: { type: string } }
+        - { name: mode, in: query, required: false, schema: { type: string, enum: [pareto, alternatives], default: pareto } }
+        - { name: k, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 10, default: 3 } }
+        - { name: avoidLines, in: query, required: false, schema: { type: string, maxLength: 200 } }
+        - { name: interchangePenalty, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 1800 } }
+      responses:
+        '200':
+          description: Journeys and the work performed by the routing engine.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JourneysResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /api/v1/status/stream:
+    get:
+      operationId: streamLineStatus
+      parameters:
+        - { name: once, in: query, required: false, description: Return the current event and close; useful for simple clients and diagnostics., schema: { type: boolean, default: false } }
+      responses:
+        '200':
+          description: Server-sent line status events.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '429': { $ref: '#/components/responses/Problem' }
+  /api/v1/meta:
+    get:
+      operationId: getMetadata
+      responses:
+        '200':
+          description: Snapshot provenance and network counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Meta' }
+  /health/live:
+    get:
+      operationId: liveness
+      responses:
+        '200':
+          description: Process is running.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /health/ready:
+    get:
+      operationId: readiness
+      responses:
+        '200':
+          description: A validated network snapshot is available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: No validated snapshot is available.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /metrics:
+    get:
+      operationId: scrapeMetrics
+      responses:
+        '200': { description: Prometheus text exposition format. }
+components:
+  responses:
+    Problem:
+      description: RFC 9457 problem response.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      required: [title, status, detail, instance, code]
+      properties:
+        type: { type: string, default: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string }
+        requestId: { type: [string, 'null'] }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+        stale: { type: [boolean, 'null'] }
+    LineReference:
+      type: object
+      required: [id, name, colour]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        colour: { type: string }
+    Station:
+      type: object
+      required: [id, name, latitude, longitude, lines]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        lines: { type: array, items: { $ref: '#/components/schemas/LineReference' } }
+    Line:
+      type: object
+      required: [id, name, colour, status, reason]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        colour: { type: string }
+        status: { type: string }
+        severity: { type: [integer, 'null'] }
+        reason: { type: string }
+    StationSearchResult:
+      type: object
+      required: [station, score]
+      properties:
+        station: { $ref: '#/components/schemas/Station' }
+        score: { type: integer }
+    StationSearch:
+      type: object
+      required: [stations]
+      properties:
+        stations: { type: array, items: { $ref: '#/components/schemas/StationSearchResult' } }
+    JourneyLeg:
+      type: object
+      required: [lineId, lineName, colour, stationIds, stations, runSeconds, transferPenaltySeconds]
+      properties:
+        lineId: { type: string }
+        lineName: { type: string }
+        colour: { type: string }
+        stationIds: { type: array, items: { type: string } }
+        stations: { type: array, items: { type: string } }
+        runSeconds: { type: integer, format: int64 }
+        transferPenaltySeconds: { type: integer, format: int64 }
+    Journey:
+      type: object
+      required: [label, stationIds, totalSeconds, totalMinutes, interchanges, legs]
+      properties:
+        label: { type: string }
+        stationIds: { type: array, items: { type: string } }
+        totalSeconds: { type: integer, format: int64 }
+        totalMinutes: { type: number }
+        interchanges: { type: integer }
+        legs: { type: array, items: { $ref: '#/components/schemas/JourneyLeg' } }
+    JourneyStats:
+      type: object
+      required: [algorithm, nodesSettled, dijkstraRuns, generatedCandidates, computeTimeMicros, cacheHit]
+      properties:
+        algorithm: { type: string }
+        nodesSettled: { type: integer }
+        dijkstraRuns: { type: integer }
+        generatedCandidates: { type: integer }
+        computeTimeMicros: { type: integer, format: int64 }
+        cacheHit: { type: boolean }
+    DataFreshness:
+      type: object
+      required: [snapshotAt, source, stale]
+      properties:
+        snapshotAt: { type: string, format: date-time }
+        source: { type: string }
+        stale: { type: boolean }
+        lastRefreshError: { type: [string, 'null'] }
+    JourneysResponse:
+      type: object
+      required: [from, to, mode, journeys, stats, data]
+      properties:
+        from: { $ref: '#/components/schemas/Station' }
+        to: { $ref: '#/components/schemas/Station' }
+        mode: { type: string, enum: [pareto, alternatives] }
+        journeys: { type: array, items: { $ref: '#/components/schemas/Journey' } }
+        stats: { $ref: '#/components/schemas/JourneyStats' }
+        data: { $ref: '#/components/schemas/DataFreshness' }
+    Meta:
+      type: object
+      required: [snapshotAt, source, stale, stations, lines, directedEdges, fallbackTimeEdges, appVersion, gitCommit]
+      properties:
+        snapshotAt: { type: string, format: date-time }
+        source: { type: string }
+        stale: { type: boolean }
+        stations: { type: integer }
+        lines: { type: integer }
+        directedEdges: { type: integer }
+        fallbackTimeEdges: { type: integer }
+        appVersion: { type: string }
+        gitCommit: { type: string }
