@@ -1,0 +1,179 @@
+{
+  "capturedAt": "2026-11-28T02:00:52.006Z",
+  "source": "https://api.tfl.gov.uk",
+  "endpoints": [
+    "/Line/Mode/tube",
+    "/Line/bakerloo/Route/Sequence/outbound",
+    "/Line/bakerloo/Timetable/940GZZLUEAC/to/940GZZLUHAW",
+    "/Line/central/Route/Sequence/outbound",
+    "/Line/central/Timetable/940GZZLUWRP/to/940GZZLUNAN",
+    "/Line/central/Timetable/940GZZLUNAN/to/940GZZLULYS",
+    "/Line/central/Timetable/940GZZLULYS/to/940GZZLUWOF",
+    "/Line/central/Timetable/940GZZLUWOF/to/940GZZLUEPG",
+    "/Line/central/Timetable/940GZZLULYS/to/940GZZLUHLT",
+    "/Line/central/Timetable/940GZZLUWOF/to/940GZZLUHLT",
+    "/Line/central/Timetable/940GZZLUEBY/to/940GZZLUNAN",
+    "/Line/circle/Route/Sequence/outbound",
+    "/Line/circle/Timetable/940GZZLUHSC/to/940GZZLUERC",
+    "/Line/circle/Timetable/940GZZLUERC/to/940GZZLUERC",
+    "/Line/district/Route/Sequence/outbound",
+    "/Line/district/Timetable/940GZZLUEBY/to/940GZZLUTNG",
+    "/Line/district/Timetable/940GZZLUTNG/to/940GZZLUECT",
+    "/Line/district/Timetable/940GZZLUECT/to/940GZZLUUPM",
+    "/Line/district/Timetable/940GZZLURMD/to/940GZZLUTNG",
+    "/Line/district/Timetable/940GZZLUWIM/to/940GZZLUECT",
+    "/Line/district/Timetable/940GZZLUECT/to/940GZZLUERC",
+    "/Line/district/Timetable/940GZZLUKOY/to/940GZZLUECT",
+    "/Line/hammersmith-city/Route/Sequence/outbound",
+    "/Line/hammersmith-city/Timetable/940GZZLUHSC/to/940GZZLUBKG",
+    "/Line/jubilee/Route/Sequence/outbound",
+    "/Line/jubilee/Timetable/940GZZLUSTM/to/940GZZLUSTD",
+    "/Line/metropolitan/Route/Sequence/outbound",
+    "/Line/metropolitan/Timetable/940GZZLUAMS/to/940GZZLUCAL",
+    "/Line/metropolitan/Timetable/940GZZLUCAL/to/940GZZLUMPK",
+    "/Line/metropolitan/Timetable/940GZZLUMPK/to/940GZZLUHOH",
+    "/Line/metropolitan/Timetable/940GZZLUHOH/to/940GZZLUWYP",
+    "/Line/metropolitan/Timetable/940GZZLUFYR/to/940GZZLUALD",
+    "/Line/metropolitan/Timetable/940GZZLUWYP/to/940GZZLUFYR",
+    "/Line/metropolitan/Timetable/940GZZLUWYP/to/940GZZLUFYR",
+    "/Line/metropolitan/Timetable/940GZZLUCSM/to/940GZZLUCAL",
+    "/Line/metropolitan/Timetable/940GZZLUUXB/to/940GZZLUHOH",
+    "/Line/metropolitan/Timetable/940GZZLUWAF/to/940GZZLUMPK",
+    "/Line/northern/Route/Sequence/outbound",
+    "/Line/northern/Timetable/940GZZLUMDN/to/940GZZLUKNG",
+    "/Line/northern/Timetable/940GZZLUKNG/to/940GZZLUEUS",
+    "/Line/northern/Timetable/940GZZLUEUS/to/940GZZLUCTN",
+    "/Line/northern/Timetable/940GZZLUCTN/to/940GZZLUFYC",
+    "/Line/northern/Timetable/940GZZLUFYC/to/940GZZLUHBT",
+    "/Line/northern/Timetable/940GZZLUKNG/to/940GZZLUEUS",
+    "/Line/northern/Timetable/940GZZLUEUS/to/940GZZLUCTN",
+    "/Line/northern/Timetable/940GZZLUCTN/to/940GZZLUEGW",
+    "/Line/northern/Timetable/940GZZLUFYC/to/940GZZLUMHL",
+    "/Line/northern/Timetable/940GZZBPSUST/to/940GZZLUKNG",
+    "/Line/piccadilly/Route/Sequence/outbound",
+    "/Line/piccadilly/Timetable/940GZZLUUXB/to/940GZZLUACT",
+    "/Line/piccadilly/Timetable/940GZZLUACT/to/940GZZLUCKS",
+    "/Line/piccadilly/Timetable/940GZZLUHR4/to/940GZZLUHRC",
+    "/Line/piccadilly/Timetable/940GZZLUHRC/to/940GZZLUACT",
+    "/Line/piccadilly/Timetable/940GZZLUHR5/to/940GZZLUHRC",
+    "/Line/victoria/Route/Sequence/outbound",
+    "/Line/victoria/Timetable/940GZZLUBXN/to/940GZZLUWWL",
+    "/Line/waterloo-city/Route/Sequence/outbound",
+    "/Line/waterloo-city/Timetable/940GZZLUWLO/to/940GZZLUBNK",
+    "/Line/Mode/tube/Status"
+  ],
+  "lines": [
+    {
+      "id": "bakerloo",
+      "sequenceFile": "bakerloo.sequence.json",
+      "timetableFiles": [
+        "bakerloo.timetable-1.json"
+      ]
+    },
+    {
+      "id": "central",
+      "sequenceFile": "central.sequence.json",
+      "timetableFiles": [
+        "central.timetable-1.json",
+        "central.timetable-2.json",
+        "central.timetable-3.json",
+        "central.timetable-4.json",
+        "central.timetable-5.json",
+        "central.timetable-6.json",
+        "central.timetable-7.json"
+      ]
+    },
+    {
+      "id": "circle",
+      "sequenceFile": "circle.sequence.json",
+      "timetableFiles": [
+        "circle.timetable-1.json",
+        "circle.timetable-2.json"
+      ]
+    },
+    {
+      "id": "district",
+      "sequenceFile": "district.sequence.json",
+      "timetableFiles": [
+        "district.timetable-1.json",
+        "district.timetable-2.json",
+        "district.timetable-3.json",
+        "district.timetable-4.json",
+        "district.timetable-5.json",
+        "district.timetable-6.json",
+        "district.timetable-7.json"
+      ]
+    },
+    {
+      "id": "hammersmith-city",
+      "sequenceFile": "hammersmith-city.sequence.json",
+      "timetableFiles": [
+        "hammersmith-city.timetable-1.json"
+      ]
+    },
+    {
+      "id": "jubilee",
+      "sequenceFile": "jubilee.sequence.json",
+      "timetableFiles": [
+        "jubilee.timetable-1.json"
+      ]
+    },
+    {
+      "id": "metropolitan",
+      "sequenceFile": "metropolitan.sequence.json",
+      "timetableFiles": [
+        "metropolitan.timetable-1.json",
+        "metropolitan.timetable-2.json",
+        "metropolitan.timetable-3.json",
+        "metropolitan.timetable-4.json",
+        "metropolitan.timetable-5.json",
+        "metropolitan.timetable-6.json",
+        "metropolitan.timetable-7.json",
+        "metropolitan.timetable-8.json",
+        "metropolitan.timetable-9.json",
+        "metropolitan.timetable-10.json"
+      ]
+    },
+    {
+      "id": "northern",
+      "sequenceFile": "northern.sequence.json",
+      "timetableFiles": [
+        "northern.timetable-1.json",
+        "northern.timetable-2.json",
+        "northern.timetable-3.json",
+        "northern.timetable-4.json",
+        "northern.timetable-5.json",
+        "northern.timetable-6.json",
+        "northern.timetable-7.json",
+        "northern.timetable-8.json",
+        "northern.timetable-9.json",
+        "northern.timetable-10.json"
+      ]
+    },
+    {
+      "id": "piccadilly",
+      "sequenceFile": "piccadilly.sequence.json",
+      "timetableFiles": [
+        "piccadilly.timetable-1.json",
+        "piccadilly.timetable-2.json",
+        "piccadilly.timetable-3.json",
+        "piccadilly.timetable-4.json",
+        "piccadilly.timetable-5.json"
+      ]
+    },
+    {
+      "id": "victoria",
+      "sequenceFile": "victoria.sequence.json",
+      "timetableFiles": [
+        "victoria.timetable-1.json"
+      ]
+    },
+    {
+      "id": "waterloo-city",
+      "sequenceFile": "waterloo-city.sequence.json",
+      "timetableFiles": [
+        "waterloo-city.timetable-1.json"
+      ]
+    }
+  ]
+}
