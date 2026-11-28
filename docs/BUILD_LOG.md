@@ -12,3 +12,11 @@
 ## Phases 1–10
 
 Pending. Add an entry after each phase or material implementation milestone, including failed checks and assumptions.
+
+### Phase 1 — multi-module build foundation (2026-11-28)
+
+- Replaced the Groovy build with Gradle Kotlin DSL and a version catalog; moved the original app and regression tests into `server` and added `core`, `tfl`, and `bench` projects.
+- Updated the wrapper to Gradle 9.9.3 and selected current stable Kotlin 2.4.21, Ktor 3.6.0, ktlint Gradle plugin 14.2.0, detekt 1.23.8, Kover 0.9.11, and kotlinx-benchmark 0.5.0. These were checked against the Gradle, Kotlin, Ktor, Gradle Plugin Portal, and Kotlin benchmark release pages on this date. Frontend package versions will be pinned from npm registry metadata when `web` is created.
+- `./gradlew test --no-daemon` passed after adding the JUnit Platform launcher required by Gradle 9.9.3. The moved coursework suite reports 9 tests, 0 failures. One initial attempt failed because Gradle 9 does not provide the JUnit launcher implicitly; the explicit runtime dependency fixed it.
+- The first module commit is a build foundation only: the original route/data/server implementation still lives together under `server` while core, ingestion, and frontend boundaries are implemented in later milestones.
+- The pre-existing tie-break change was carried with the moved coursework planner; it still selects fewer changes on equal estimated duration.

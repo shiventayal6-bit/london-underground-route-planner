@@ -51,22 +51,25 @@ class SubwayMap(val segments: List<Segment>) {
       // State = (station, arrivalLine): two arrivals at the same station via
       // different lines are distinct because closed stations restrict exits.
       data class State(val station: Station, val arrivalLine: Line?)
-      data class Entry(val cost: Int, val state: State, val path: List<Segment>)
+      // Entry carries both cost and changes so ties in cost are broken by fewest changes.
+      data class Entry(val cost: Int, val changes: Int, val state: State, val path: List<Segment>)
 
-      val queue    = PriorityQueue<Entry>(compareBy { it.cost })
-      val bestCost = mutableMapOf<State, Int>()
+      val queue    = PriorityQueue<Entry>(compareBy({ it.cost }, { it.changes }))
+      // bestCost tracks (cost, changes) so a same-cost path with fewer changes can supersede.
+      val bestCost = mutableMapOf<State, Pair<Int, Int>>()
 
       val start = State(source, arrivalLineAtSource)
-      queue.add(Entry(0, start, emptyList()))
-      bestCost[start] = 0
+      queue.add(Entry(0, 0, start, emptyList()))
+      bestCost[start] = Pair(0, 0)
 
       while (queue.isNotEmpty()) {
-        val (cost, state, path) = queue.poll()
+        val (cost, changes, state, path) = queue.poll()
         val (current, arrivalLine) = state
 
-        // Stale-entry check: skip if a cheaper path already settled this state.
-        if (cost > (bestCost[state] ?: Int.MAX_VALUE)) continue
-        // Goal check: cheapest path to target is now known.
+        // Stale-entry check: skip if a better-or-equal (cost, changes) already settled.
+        val best = bestCost[state]
+        if (best != null && (cost > best.first || (cost == best.first && changes > best.second))) continue
+        // Goal check: cheapest path (fewest changes on ties) to target is now known.
         if (current == target) return path
 
         for (seg in segments) {
@@ -77,12 +80,15 @@ class SubwayMap(val segments: List<Segment>) {
           // Closed station: no line change allowed (null arrivalLine = origin, unrestricted).
           if (arrivalLine != null && current.isClosed && seg.line != arrivalLine) continue
 
-          val nextState = State(seg.station2, seg.line)
-          val newCost   = cost + seg.time
-          // Relaxation: only enqueue when this is a strictly better path.
-          if (newCost < (bestCost[nextState] ?: Int.MAX_VALUE)) {
-            bestCost[nextState] = newCost
-            queue.add(Entry(newCost, nextState, path + seg))
+          val nextState  = State(seg.station2, seg.line)
+          val newCost    = cost + seg.time
+          val newChanges = changes + if (arrivalLine != null && seg.line != arrivalLine) 1 else 0
+
+          // Relaxation: enqueue if strictly cheaper, or same cost with fewer changes.
+          val prev = bestCost[nextState]
+          if (prev == null || newCost < prev.first || (newCost == prev.first && newChanges < prev.second)) {
+            bestCost[nextState] = Pair(newCost, newChanges)
+            queue.add(Entry(newCost, newChanges, nextState, path + seg))
           }
         }
       }
