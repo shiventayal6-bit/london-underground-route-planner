@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
@@ -38,6 +38,10 @@ export default function MapView({
   const [styleReady, setStyleReady] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [drawnRouteKey, setDrawnRouteKey] = useState("");
+  const lineCount = useMemo(
+    () => new Set(stations.flatMap((station) => station.lines.map((line) => line.id))).size,
+    [stations],
+  );
 
   useEffect(() => {
     onChooseRef.current = onChooseStation;
@@ -74,7 +78,6 @@ export default function MapView({
     }
     mapRef.current = map;
     let stationPopup: maplibregl.Popup | undefined;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
 
     const addSourcesAndLayers = () => {
@@ -127,8 +130,17 @@ export default function MapView({
         tooltip.className = "station-tooltip";
         const name = document.createElement("strong");
         name.textContent = station.name;
-        const lines = document.createElement("small");
-        lines.textContent = station.lines.map((line) => line.name).join(" · ");
+        const lines = document.createElement("div");
+        lines.className = "station-tooltip-lines";
+        station.lines.forEach((line) => {
+          const label = document.createElement("span");
+          const marker = document.createElement("i");
+          marker.style.backgroundColor = line.colour;
+          const lineName = document.createElement("small");
+          lineName.textContent = line.name;
+          label.append(marker, lineName);
+          lines.append(label);
+        });
         tooltip.append(name, lines);
         if (!stationPopup) {
           stationPopup = new maplibregl.Popup({
@@ -313,6 +325,49 @@ export default function MapView({
     placeMarker("to", to);
   }, [from, to, styleReady]);
 
+  const focusSelectedJourney = () => {
+    const map = mapRef.current;
+    if (!map || !journey) return;
+    const stationsById = new Map(stations.map((station) => [station.id, station]));
+    const coordinates = journey.stationIds.flatMap((id) => {
+      const station = stationsById.get(id);
+      return station ? [[station.longitude, station.latitude] as [number, number]] : [];
+    });
+    const firstCoordinate = coordinates[0];
+    if (!firstCoordinate || coordinates.length < 2) return;
+    const bounds = coordinates
+      .slice(1)
+      .reduce(
+        (value, coordinate) => value.extend(coordinate),
+        new maplibregl.LngLatBounds(firstCoordinate, firstCoordinate),
+      );
+    const mobile = window.innerWidth <= 700;
+    map.fitBounds(bounds, {
+      padding: {
+        top: 72,
+        right: mobile ? 24 : 76,
+        bottom: mobile ? Math.round(window.innerHeight * 0.72) : 72,
+        left: mobile ? 24 : 468,
+      },
+      maxZoom: 13.5,
+      duration: 650,
+    });
+  };
+
+  const returnToLondon = () => {
+    mapRef.current?.easeTo({
+      center: [-0.118, 51.508],
+      zoom: 10.3,
+      bearing: 0,
+      pitch: 0,
+      duration: 550,
+    });
+  };
+
+  const resetNorth = () => {
+    mapRef.current?.easeTo({ bearing: 0, pitch: 0, duration: 300 });
+  };
+
   return (
     <div
       className="map-frame"
@@ -327,6 +382,59 @@ export default function MapView({
       )}
     >
       <div ref={containerRef} className="map-canvas" />
+      <div className="map-context-chip" aria-label="London Underground map">
+        <span className="map-context-icon" aria-hidden="true">
+          M
+        </span>
+        <span className="map-context-copy">
+          <strong>London</strong>
+          <small>
+            {stations.length.toLocaleString()} stations · {lineCount} lines
+          </small>
+        </span>
+      </div>
+      <div className="map-controls" role="group" aria-label="Map controls">
+        <div className="map-control-group">
+          <button
+            type="button"
+            aria-label="Zoom in"
+            title="Zoom in"
+            onClick={() => mapRef.current?.zoomIn({ duration: 180 })}
+          >
+            <span aria-hidden="true">+</span>
+          </button>
+          <span className="map-control-rule" />
+          <button
+            type="button"
+            aria-label="Zoom out"
+            title="Zoom out"
+            onClick={() => mapRef.current?.zoomOut({ duration: 180 })}
+          >
+            <span aria-hidden="true">−</span>
+          </button>
+        </div>
+        <div className="map-control-group map-control-secondary">
+          <button
+            type="button"
+            aria-label={journey ? "Fit selected journey" : "Center on London"}
+            title={journey ? "Fit selected journey" : "Center on London"}
+            onClick={journey ? focusSelectedJourney : returnToLondon}
+          >
+            <span aria-hidden="true">⌖</span>
+          </button>
+          <span className="map-control-rule" />
+          <button
+            type="button"
+            aria-label="Reset map to north"
+            title="Reset map to north"
+            onClick={resetNorth}
+          >
+            <span className="north-arrow" aria-hidden="true">
+              ↑
+            </span>
+          </button>
+        </div>
+      </div>
       <span className="visually-hidden">
         {journey
           ? `Selected route: ${journey.legs.map((leg) => leg.lineName).join(", then ")}. ${journey.stationIds.length} stations.`
@@ -351,7 +459,6 @@ export default function MapView({
           <i className="legend-interchange" /> Interchange
         </span>
       </div>
-      <div className="map-attribution">Map tiles © CARTO · © OpenStreetMap contributors</div>
     </div>
   );
 }

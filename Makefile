@@ -12,7 +12,7 @@ e2e-deps: web-deps
 
 dev: web-deps
 	@set -e; \
-	APP_ENV=development $(GRADLE) :server:run --no-daemon & backend=$$!; \
+	APP_ENV=development $(GRADLE) :server:run --no-daemon -x buildWeb & backend=$$!; \
 	$(WEB) run dev & frontend=$$!; \
 	trap 'kill $$backend $$frontend 2>/dev/null || true' INT TERM EXIT; \
 	wait $$backend $$frontend

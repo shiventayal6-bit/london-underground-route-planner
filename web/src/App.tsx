@@ -22,7 +22,7 @@ type RecentPair = { from: string; to: string };
 
 const parseTheme = (): ThemeSetting => {
   const value = localStorage.getItem("tube-theme");
-  return value === "dark" || value === "light" ? value : "system";
+  return value === "light" || value === "system" ? value : "dark";
 };
 const getUrlState = () => {
   const params = new URLSearchParams(location.search);
@@ -638,8 +638,7 @@ function App() {
     const choices: ThemeSetting[] = ["system", "dark", "light"];
     const next = choices[(choices.indexOf(themeSetting) + 1) % choices.length] ?? "system";
     setThemeSetting(next);
-    if (next === "system") localStorage.removeItem("tube-theme");
-    else localStorage.setItem("tube-theme", next);
+    localStorage.setItem("tube-theme", next);
   };
   const toggleAvoidLine = (lineId: string) => {
     setAvoidLines((current) =>
