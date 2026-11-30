@@ -30,7 +30,7 @@ The property suite ran 1,000 seeded random graph examples for each of four prope
 
 After a GitHub Actions run exposed a Yen loopless-path bug, a regression graph was added for a case where the cheapest state-graph walk contains a station cycle but a third valid station-simple path exists. The cycle corrector had confused path positions with global edge IDs; it now blocks the edge referenced by each cycle position.
 
-On Microsoft OpenJDK 21.0.13.1, `make test`, `make lint`, and `make build` all passed after the fix. The current suite has 40 backend tests (24 core, 6 TfL, 10 server), 7 Vitest tests, and 4 Playwright tests: 51 total. Kover reports 93.1% core line coverage (730/784 executable lines). The four property specifications still run 4,000 seeded graph trials against the exhaustive oracle. GitHub Actions is rerun on the fixed commit. Docker remains unverified until that run completes; Docker is not installed on this Mac.
+On Microsoft OpenJDK 21.0.13.1, `make test`, `make lint`, and `make build` all passed after the fix. The current suite has 40 backend tests (24 core, 6 TfL, 10 server), 7 Vitest tests, and 4 Playwright tests: 51 total. Kover reports 93.1% core line coverage (730/784 executable lines). The four property specifications still run 4,000 seeded graph trials against the exhaustive oracle. GitHub Actions run [46521716772](https://github.com/shiventayal6-bit/london-underground-route-planner/actions/runs/46521716772) passed all checks, including the Docker build, in 5m16s. Docker is not installed on this Mac, so it was verified by CI.
 
 ## Production startup and simulated TfL outage
 
