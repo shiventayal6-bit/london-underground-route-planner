@@ -77,7 +77,7 @@ The optional `TFL_APP_KEY` improves TfL API access but is not required. The serv
 
 ## Verification and measurements
 
-The recorded suite has **39 passing backend test cases**: 23 core, 6 TfL, and 10 server. Four core property specifications each run 1,000 seeded small-graph trials against an exhaustive path oracle. The browser suite has **7 component/unit tests and 4 Playwright E2E tests**. Core line coverage is **92.7% (727/784 executable lines)** from Kover.
+The recorded suite has **40 passing backend test cases**: 24 core, 6 TfL, and 10 server. Four core property specifications each run 1,000 seeded small-graph trials against an exhaustive path oracle. The browser suite has **7 component/unit tests and 4 Playwright E2E tests**, for 51 passing tests overall. Core line coverage is **93.1% (730/784 executable lines)** from Kover.
 
 Measured JMH results below are medians across five recorded journeys on an Apple M2 laptop; p99 and allocation methodology are in [Performance](docs/PERFORMANCE.md).
 

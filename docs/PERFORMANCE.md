@@ -2,7 +2,7 @@
 
 ## Core line coverage
 
-Kover reports **92.7% line coverage (727 of 784 executable lines)** in `core` after the backend test suite. The HTML report is generated at `core/build/reports/kover/html/index.html`.
+Kover reports **93.1% line coverage (730 of 784 executable lines)** in `core` after the backend test suite. The HTML report is generated at `core/build/reports/kover/html/index.html`.
 
 ## Benchmark setup
 

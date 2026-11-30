@@ -90,3 +90,10 @@
 ### Phase 10 — technical documentation (2026-11-28)
 
 - Added the audit, architecture, routing algorithm explanation and complexity, ten decision records, interview guide, performance results, OpenAPI contract, deployment guide, and final verification record. README and this build log distinguish measured facts from assumptions and list current data and performance limitations.
+
+### GitHub portfolio cleanup and regression follow-up (2026-11-30)
+
+- The public GitHub branch was still the earlier single-module project. Fast-forwarded it to the tested multi-module rebuild, README, screenshots, documentation, and CI without rewriting existing history. Removed a tracked Kotlin IDE diagnostics log; `.kotlin/` was already ignored for future runs.
+- Replaced the outdated repository description and added focused topics for Kotlin, graph algorithms, Dijkstra, Yen, multi-objective optimization, Ktor, React, TypeScript, MapLibre, and TfL Open Data.
+- The first GitHub Actions run found a real Yen regression: cycle detection produced positions within a candidate path, but the repair loop used those positions as network edge IDs. It could miss valid loopless alternatives when a cheaper state-graph walk contained a station cycle. The repair now blocks the actual edge at each cycle position, with the failing graph retained as a unit regression test.
+- After the fix, `make test`, `make lint`, and `make build` passed on OpenJDK 21.0.13.1. Kover line coverage is now 93.1% (730/784); the suite has 40 backend, 7 frontend, and 4 browser tests. The follow-up GitHub Actions run is recorded after it completes.
