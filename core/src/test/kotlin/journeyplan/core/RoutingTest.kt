@@ -160,6 +160,47 @@ class RoutingTest :
             second shouldBe first
         }
 
+        test("Yen finds loopless paths after rejecting a cheaper station cycle") {
+            val network =
+                network(
+                    listOf("S0", "S1", "S2", "S3", "S4", "S5"),
+                    listOf("L0", "L1"),
+                    listOf(
+                        edge("S0", "S1", "L0", 60),
+                        edge("S0", "S3", "L0", 56),
+                        edge("S0", "S4", "L0", 45),
+                        edge("S1", "S0", "L0", 22),
+                        edge("S1", "S2", "L0", 58),
+                        edge("S2", "S0", "L0", 15),
+                        edge("S2", "S1", "L0", 22),
+                        edge("S2", "S4", "L0", 43),
+                        edge("S2", "S5", "L1", 51),
+                        edge("S3", "S0", "L0", 7),
+                        edge("S3", "S1", "L1", 14),
+                        edge("S3", "S4", "L0", 2),
+                        edge("S4", "S1", "L1", 22),
+                        edge("S4", "S2", "L1", 45),
+                        edge("S4", "S3", "L0", 59),
+                        edge("S4", "S5", "L0", 60),
+                        edge("S5", "S0", "L1", 5),
+                        edge("S5", "S3", "L0", 20),
+                        edge("S5", "S4", "L1", 41),
+                    ),
+                )
+
+            val journeys =
+                found(
+                    RoutingEngine.alternatives(
+                        network,
+                        NetworkStatus(closedStations = setOf(StationId("S4"))),
+                        query("S3", "S1", k = 3, penalty = 23),
+                    ),
+                )
+
+            journeys.map { it.totalSeconds } shouldContainExactly listOf(14L, 67L, 173L)
+            journeys.last().stationIds.map(StationId::value) shouldContainExactly listOf("S3", "S4", "S5", "S0", "S1")
+        }
+
         test("Yen collapses line-only duplicates on shared track") {
             val network =
                 network(

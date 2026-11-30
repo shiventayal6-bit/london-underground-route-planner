@@ -354,14 +354,14 @@ object RoutingEngine {
 
         while (pending.isNotEmpty()) {
             val candidate = pending.remove()
-            val cycleEdges = firstStationCycle(network, source, candidate.edgeIds)
-            if (cycleEdges == null) return candidate.edgeIds
+            val cyclePositions = firstStationCycle(network, source, candidate.edgeIds)
+            if (cyclePositions == null) return candidate.edgeIds
 
             // A station-state shortest path can revisit a station on another line. Each
             // branch excludes one edge from that cycle, covering every station-simple path.
-            cycleEdges.forEach { cycleEdge ->
+            cyclePositions.forEach { cyclePosition ->
                 val childBlocks = candidate.blockedEdges.copyOf()
-                childBlocks[cycleEdge] = true
+                childBlocks[candidate.edgeIds[cyclePosition]] = true
                 if (!seenBlocks.add(edgeBlockKey(childBlocks))) return@forEach
                 val childPath =
                     dijkstraRaw(
